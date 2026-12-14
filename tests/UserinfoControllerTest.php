@@ -60,10 +60,12 @@ class UserinfoControllerTest extends TestCase
 
         $result->assertStatus(200);
 
+        // Client management routes are off by default (see ManagementRoutesTest), so a token
+        // that works for userinfo doesn't reach them.
         $result = $this->get('/oauth/connect/register', [
             'Authorization' => $token
         ]);
 
-        $result->assertStatus(200);
+        $result->assertNotFound();
     }
 }

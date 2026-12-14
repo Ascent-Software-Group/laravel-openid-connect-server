@@ -8,6 +8,7 @@ use Idaas\OpenID\RequestTypes\AuthenticationRequest;
 use Idaas\Passport\Model\Client;
 use Illuminate\Http\Request;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Passport\ClientRepository;
@@ -19,6 +20,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class OidcBehaviorTest extends TestCase
 {
     use CryptTrait;
+
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+
+        $app['config']->set('passport.oidc_management_routes', true);
+    }
 
     protected function defineDatabaseMigrations(): void
     {
@@ -100,7 +108,8 @@ class OidcBehaviorTest extends TestCase
 
     public function testClientRegistrationReturnsThePlainSecretOnce()
     {
-        $this->actingAs(new TestUser());
+        Gate::define('manage-oidc-clients', fn () => true);
+        $this->actingAs(new TestUser(), 'api');
 
         $response = $this->postJson('/oauth/connect/register', [
             'client_name' => 'Registered Client',
