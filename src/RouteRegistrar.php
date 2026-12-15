@@ -99,7 +99,9 @@ class RouteRegistrar
             $router->get('/oidc/provider', [
                 'uses' => '\Idaas\Passport\ProviderController@index',
             ]);
+        });
 
+        $this->router->group(['middleware' => Passport::managementMiddleware()], function ($router) {
             $router->put('/oidc/provider', [
                 'uses' => '\Idaas\Passport\ProviderController@update',
             ]);
@@ -108,7 +110,7 @@ class RouteRegistrar
 
     public function forOIDCClients()
     {
-        $this->router->group(['middleware' => ['api']], function ($router) {
+        $this->router->group(['middleware' => Passport::managementMiddleware()], function ($router) {
             $router->get('/connect/register', [
                 'uses' => '\Idaas\Passport\ClientController@forUser',
             ])->name('oidc.manage.client.list');
@@ -156,8 +158,16 @@ class RouteRegistrar
         $this->forAuthorization();
         $this->forUserinfo();
         $this->forIntrospect();
-        $this->forManagement();
-        $this->forOIDCClients();
+        if (Passport::registersManagementRoutes()) {
+            $this->forManagement();
+            $this->forOIDCClients();
+        } else {
+            $this->router->group(['middleware' => ['api']], function ($router) {
+                $router->get('/oidc/provider', [
+                    'uses' => '\Idaas\Passport\ProviderController@index',
+                ]);
+            });
+        }
         $this->forAccessTokens();
     }
 }

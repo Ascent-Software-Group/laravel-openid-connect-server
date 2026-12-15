@@ -60,37 +60,41 @@ Route::group([
         ])->name('oauth.revoke');
     });
 
+    // Same public data as the discovery document.
     Route::group(['middleware' => ['api']], function ($router) {
         $router->get('/oidc/provider', [
             'uses' => '\Idaas\Passport\ProviderController@index',
         ]);
-
-        $router->put('/oidc/provider', [
-            'uses' => '\Idaas\Passport\ProviderController@update',
-        ]);
     });
 
-    // For OIDCClient
-    Route::group(['middleware' => ['api']], function ($router) {
-        $router->get('/connect/register', [
-            'uses' => '\Idaas\Passport\ClientController@forUser',
-        ])->name('oidc.manage.client.list');
+    // Provider and OIDC client management. These can change redirect URIs and revoke clients,
+    // so they are off unless the app opts in, and then need authentication and authorization.
+    if (\Idaas\Passport\Passport::registersManagementRoutes()) {
+        Route::group(['middleware' => \Idaas\Passport\Passport::managementMiddleware()], function ($router) {
+            $router->put('/oidc/provider', [
+                'uses' => '\Idaas\Passport\ProviderController@update',
+            ]);
 
-        $router->post('/connect/register', [
-            'uses' => '\Idaas\Passport\ClientController@store',
-        ])->name('oidc.manage.client.create');
+            $router->get('/connect/register', [
+                'uses' => '\Idaas\Passport\ClientController@forUser',
+            ])->name('oidc.manage.client.list');
 
-        // Not in the specs, yet useful
-        $router->get('/connect/register/{client_id}', [
-            'uses' => '\Idaas\Passport\ClientController@get',
-        ])->name('oidc.manage.client.get');
+            $router->post('/connect/register', [
+                'uses' => '\Idaas\Passport\ClientController@store',
+            ])->name('oidc.manage.client.create');
 
-        $router->put('/connect/register/{client_id}', [
-            'uses' => '\Idaas\Passport\ClientController@update',
-        ])->name('oidc.manage.client.replace');
+            // Not in the specs, yet useful
+            $router->get('/connect/register/{client_id}', [
+                'uses' => '\Idaas\Passport\ClientController@get',
+            ])->name('oidc.manage.client.get');
 
-        $router->delete('/connect/register/{client_id}', [
-            'uses' => '\Idaas\Passport\ClientController@destroy',
-        ])->name('oidc.manage.client.delete');
-    });
+            $router->put('/connect/register/{client_id}', [
+                'uses' => '\Idaas\Passport\ClientController@update',
+            ])->name('oidc.manage.client.replace');
+
+            $router->delete('/connect/register/{client_id}', [
+                'uses' => '\Idaas\Passport\ClientController@destroy',
+            ])->name('oidc.manage.client.delete');
+        });
+    }
 });

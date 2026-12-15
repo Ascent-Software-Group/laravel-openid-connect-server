@@ -16,4 +16,7 @@ jobs:
         configuration: phpunit.xml
         php_version: 8.3
         version: 11
+        # The action's default 'Test.php,.phpt' triggers a PHPUnit 11 deprecation warning,
+        # which fails the run. There are no .phpt tests.
+        test_suffix: Test.php
         php_extensions: xdebug

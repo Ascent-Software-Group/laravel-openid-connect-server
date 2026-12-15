@@ -130,7 +130,6 @@ class ClientController
 
     public function get($clientId)
     {
-        //TODO: Add some form of authorization
         return $this->clients->findForManagement($clientId);
     }
 
